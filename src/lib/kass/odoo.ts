@@ -3640,15 +3640,6 @@ async function consumeOdooProductStock(
   );
   const currentQuantity = Number(quants[0]?.quantity ?? quants[0]?.available_quantity ?? 0);
 
-  if (currentQuantity < quantity) {
-    const productName = product.display_name ?? product.name ?? `Product ${productId}`;
-    throw new KassServerError(
-      "validation_error",
-      `${productName} үлдэгдэл хүрэлцэхгүй байна. Байгаа: ${currentQuantity}, хэрэгтэй: ${quantity}.`,
-      409,
-    );
-  }
-
   const quantValues: Record<string, unknown> = {
     inventory_quantity: currentQuantity - quantity,
   };
@@ -3657,12 +3648,22 @@ async function consumeOdooProductStock(
     quantValues.inventory_diff_quantity = -quantity;
   }
 
-  const quantId = quants[0]?.id;
-  if (!quantId) {
-    const productName = product.display_name ?? product.name ?? `Product ${productId}`;
-    throw new KassServerError("validation_error", `${productName} агуулахын үлдэгдэл олдсонгүй.`, 409);
+  if (quantFields.has("inventory_quantity_set")) {
+    quantValues.inventory_quantity_set = true;
   }
 
-  await executeKw<boolean>(config, uid, "stock.quant", "write", [[quantId], quantValues]);
+  let quantId = quants[0]?.id;
+  if (quantId) {
+    await executeKw<boolean>(config, uid, "stock.quant", "write", [[quantId], quantValues]);
+  } else {
+    quantId = await executeKw<number>(config, uid, "stock.quant", "create", [
+      {
+        product_id: productId,
+        location_id: location.id,
+        ...quantValues,
+      },
+    ]);
+  }
+
   await executeKw<boolean | unknown[]>(config, uid, "stock.quant", "action_apply_inventory", [[quantId]]);
 }
