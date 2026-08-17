@@ -419,7 +419,7 @@ export default function WarehousePage() {
     if (!normalizedQuery) return visibleProducts;
 
     return visibleProducts.filter((product) =>
-      `${product.name} ${product.barcode ?? ""} ${product.category ?? ""}`
+      `${product.name} ${product.category ?? ""}`
         .toLowerCase()
         .includes(normalizedQuery),
     );
@@ -430,7 +430,7 @@ export default function WarehousePage() {
     if (!normalizedQuery) return stockProducts;
 
     return stockProducts.filter((product) =>
-      `${product.name} ${product.barcode ?? ""} ${product.category ?? ""}`
+      `${product.name} ${product.category ?? ""}`
         .toLowerCase()
         .includes(normalizedQuery),
     );
@@ -1133,7 +1133,7 @@ export default function WarehousePage() {
                   ? "Дуусах дөхсөн бараанаас хайх"
                 : stockAlertFilter === "out" && activeView === "stock"
                   ? "Дууссан бараанаас хайх"
-                : "Нэр, баркод, ангиллаар хайх"
+                : "Нэр, ангиллаар хайх"
             }
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -1246,7 +1246,6 @@ export default function WarehousePage() {
                     <th>Зураг</th>
                     <th>Бараа</th>
                     <th>Ангилал</th>
-                    <th>Баркод</th>
                     <th>Үлдэгдэл</th>
                     <th>Нэгж</th>
                     <th>Нэгж өртөг</th>
@@ -1257,7 +1256,7 @@ export default function WarehousePage() {
                   {loading ? (
                     Array.from({ length: 6 }).map((_, index) => (
                       <tr key={index}>
-                        <td colSpan={8}>
+                        <td colSpan={7}>
                           <div className="row-skeleton" />
                         </td>
                       </tr>
@@ -1284,7 +1283,6 @@ export default function WarehousePage() {
                             {stockAlert ? <small className={`table-subtext ${stockAlert.className}-text`}>{stockAlert.detail}</small> : null}
                           </td>
                           <td>{product.category || "Ангилалгүй"}</td>
-                          <td>{product.barcode || "Баркодгүй"}</td>
                           <td>
                             <strong className={stockAlert ? `stock-quantity ${stockAlert.className}` : "stock-quantity"}>
                               {stockQuantityText(product)}
@@ -1338,7 +1336,7 @@ export default function WarehousePage() {
                     })
                   ) : (
                     <tr>
-                      <td colSpan={8}>
+                      <td colSpan={7}>
                         {stockAlertFilter === "low"
                           ? "Дуусах дөхсөн бараа алга байна."
                           : stockAlertFilter === "out"
@@ -1920,7 +1918,7 @@ export default function WarehousePage() {
                   />
                 </label>
 
-                <div className="form-grid two-columns">
+                <div className="form-grid">
                   <label className="field">
                     <span>Үнэ</span>
                     <input
@@ -1930,14 +1928,6 @@ export default function WarehousePage() {
                       inputMode="decimal"
                       value={productForm.sale_price}
                       onChange={(event) => setProductForm((current) => ({ ...current, sale_price: event.target.value }))}
-                      placeholder="Заавал биш"
-                    />
-                  </label>
-                  <label className="field">
-                    <span>Баркод</span>
-                    <input
-                      value={productForm.barcode}
-                      onChange={(event) => setProductForm((current) => ({ ...current, barcode: event.target.value }))}
                       placeholder="Заавал биш"
                     />
                   </label>

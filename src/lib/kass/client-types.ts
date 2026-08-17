@@ -167,6 +167,48 @@ export interface WarehouseThresholdsRequest {
   thresholds: Record<string, number>;
 }
 
+export type StocktakeStatus = "draft" | "applying" | "completed";
+
+export interface KassStocktakeLine {
+  product_id: number;
+  product_name: string;
+  category?: string | null;
+  uom_name?: string | null;
+  expected_quantity: number;
+  counted_quantity: number | null;
+  applied_at?: string;
+  applied_previous_quantity?: number;
+  applied_delta?: number;
+}
+
+export interface KassStocktake {
+  stocktake_id: string;
+  status: StocktakeStatus;
+  created_by?: string | null;
+  note?: string | null;
+  started_at: string;
+  updated_at: string;
+  completed_at?: string;
+  lines: KassStocktakeLine[];
+}
+
+export interface StocktakesResponse {
+  stocktakes: KassStocktake[];
+  active_stocktake: KassStocktake | null;
+  last_completed_at: string | null;
+  next_due_at: string;
+  interval_days: number;
+}
+
+export interface StocktakeResponse {
+  stocktake: KassStocktake;
+}
+
+export interface StocktakeUpdateRequest {
+  note?: string | null;
+  counts: Array<{ product_id: number; counted_quantity: number | null }>;
+}
+
 export type ProductScope = "pos" | "all" | "hidden" | "production" | "stock";
 
 export interface KassRecipeLine {

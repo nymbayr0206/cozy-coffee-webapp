@@ -135,7 +135,7 @@ export function ProductGrid({ onAddProduct }: ProductGridProps) {
         !category ||
         productKeys.includes(category) ||
         Boolean(product.category && selectedCategory?.aliases.includes(product.category));
-      const haystack = toSearchText(`${product.name} ${product.barcode ?? ""}`);
+      const haystack = toSearchText(product.name);
       return matchesCategory && (!normalizedQuery || haystack.includes(normalizedQuery));
     });
   }, [categories, category, products, query]);
@@ -174,7 +174,7 @@ export function ProductGrid({ onAddProduct }: ProductGridProps) {
           <Search size={18} aria-hidden="true" />
           <input
             type="search"
-            placeholder="Нэр эсвэл баркод хайх"
+            placeholder="Бүтээгдэхүүний нэрээр хайх"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={handleSearchKeyDown}

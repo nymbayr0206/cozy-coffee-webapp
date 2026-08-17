@@ -337,7 +337,7 @@ export default function ProductsPage() {
     return scopedProducts.filter((product) => {
       if (!productMatchesPosCategory(product, selectedPosCategory)) return false;
 
-      return `${product.name} ${product.barcode ?? ""} ${product.default_code ?? ""} ${product.category ?? ""} ${
+      return `${product.name} ${product.default_code ?? ""} ${product.category ?? ""} ${
         product.description ?? ""
       }`
         .toLowerCase()
@@ -799,7 +799,7 @@ export default function ProductsPage() {
           <Search size={18} aria-hidden="true" />
           <input
             type="search"
-            placeholder="Нэр, баркод, дотоод код, ангиллаар хайх"
+            placeholder="Нэр, дотоод код, ангиллаар хайх"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
@@ -1008,7 +1008,6 @@ export default function ProductsPage() {
                 <th>Нэр</th>
                 <th>Ангилал</th>
                 <th>Дотоод код</th>
-                <th>Баркод</th>
                 <th>Нэгж</th>
                 <th>Үнэ</th>
                 <th>Касс</th>
@@ -1019,7 +1018,7 @@ export default function ProductsPage() {
               {loading ? (
                 Array.from({ length: 6 }).map((_, index) => (
                   <tr key={index}>
-                    <td colSpan={9}>
+                    <td colSpan={8}>
                       <div className="row-skeleton" />
                     </td>
                   </tr>
@@ -1045,7 +1044,6 @@ export default function ProductsPage() {
                       </td>
                       <td>{product.category || "Ангилалгүй"}</td>
                       <td>{product.default_code || "Кодгүй"}</td>
-                      <td>{product.barcode || "Баркодгүй"}</td>
                       <td>{formatUnitName(product.uom_name)}</td>
                       <td>{formatMoney(product.sale_price)}</td>
                       <td>
@@ -1081,7 +1079,7 @@ export default function ProductsPage() {
                 })
               ) : (
                 <tr>
-                  <td colSpan={9}>Бүтээгдэхүүн олдсонгүй.</td>
+                  <td colSpan={8}>Бүтээгдэхүүн олдсонгүй.</td>
                 </tr>
               )}
             </tbody>
@@ -1189,7 +1187,7 @@ export default function ProductsPage() {
                   />
                 </label>
 
-                <div className="form-grid two-columns">
+                <div className="form-grid">
                   <label className="field">
                     <span>Үнэ</span>
                     <input
@@ -1271,15 +1269,6 @@ export default function ProductsPage() {
                     ) : null}
                   </label>
 
-                  <label className="field">
-                    <span>Баркод</span>
-                    <input
-                      type="text"
-                      value={form.barcode}
-                      onChange={(event) => setForm((current) => ({ ...current, barcode: event.target.value }))}
-                      placeholder="Хоосон байж болно"
-                    />
-                  </label>
                 </div>
 
                 <label className="field">

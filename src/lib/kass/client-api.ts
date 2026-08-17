@@ -43,6 +43,9 @@ import type {
   StockReceiptMutationResponse,
   StockReceiptsResponse,
   StockReceiptUpdateRequest,
+  StocktakeResponse,
+  StocktakesResponse,
+  StocktakeUpdateRequest,
   UpdateOrderPaymentRequest,
   UpdateOrderPaymentResponse,
   UomsResponse,
@@ -75,6 +78,8 @@ const errorMessages: Record<string, string> = {
   stock_receive_failed: "Барааны орлого авахад алдаа гарлаа.",
   stock_receipt_not_found: "Орлогын бүртгэл олдсонгүй.",
   stock_receipt_returned: "Энэ орлого аль хэдийн буцаагдсан байна.",
+  stocktake_not_found: "Тооллогын бүртгэл олдсонгүй.",
+  stocktake_locked: "Баталгаажуулж эхэлсэн тооллогыг засах боломжгүй.",
   order_not_found: "Борлуулалтын бүртгэл олдсонгүй.",
   order_returned: "Энэ борлуулалт аль хэдийн буцаагдсан байна.",
   order_return_failed: "Борлуулалтын буцаалт хийхэд алдаа гарлаа.",
@@ -172,6 +177,30 @@ export function updateWarehouseThresholds(body: WarehouseThresholdsRequest) {
   return request<WarehouseThresholdsResponse>("/warehouse-thresholds", {
     method: "PUT",
     body: JSON.stringify(body),
+  });
+}
+
+export function getStocktakes() {
+  return request<StocktakesResponse>("/stocktakes");
+}
+
+export function createStocktake(body: { created_by?: string | null; note?: string | null } = {}) {
+  return request<StocktakeResponse>("/stocktakes", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export function updateStocktake(stocktakeId: string, body: StocktakeUpdateRequest) {
+  return request<StocktakeResponse>(`/stocktakes/${encodeURIComponent(stocktakeId)}`, {
+    method: "PATCH",
+    body: JSON.stringify(body),
+  });
+}
+
+export function completeStocktake(stocktakeId: string) {
+  return request<StocktakeResponse>(`/stocktakes/${encodeURIComponent(stocktakeId)}/complete`, {
+    method: "POST",
   });
 }
 

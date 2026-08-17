@@ -103,12 +103,36 @@ export interface KassFinanceSettlementRecord {
   created_at: string;
 }
 
+export interface KassStocktakeLineRecord {
+  product_id: number;
+  product_name: string;
+  category?: string | null;
+  uom_name?: string | null;
+  expected_quantity: number;
+  counted_quantity: number | null;
+  applied_at?: string;
+  applied_previous_quantity?: number;
+  applied_delta?: number;
+}
+
+export interface KassStocktakeRecord {
+  stocktake_id: string;
+  status: "draft" | "applying" | "completed";
+  created_by?: string | null;
+  note?: string | null;
+  started_at: string;
+  updated_at: string;
+  completed_at?: string;
+  lines: KassStocktakeLineRecord[];
+}
+
 interface KassStoreState {
   sessions: Map<string, KassSessionRecord>;
   orders: Map<string, KassOrderRecord[]>;
   events: KassSessionEvent[];
   stockReceipts: KassStockReceiptRecord[];
   financeSettlements: KassFinanceSettlementRecord[];
+  stocktakes: KassStocktakeRecord[];
   receiptCounter: number;
 }
 
@@ -119,6 +143,7 @@ interface SerializedKassStoreState {
   events: KassSessionEvent[];
   stockReceipts?: KassStockReceiptRecord[];
   financeSettlements?: KassFinanceSettlementRecord[];
+  stocktakes?: KassStocktakeRecord[];
   receiptCounter: number;
 }
 
@@ -149,6 +174,7 @@ function emptyState(): KassStoreState {
     events: [],
     stockReceipts: [],
     financeSettlements: [],
+    stocktakes: [],
     receiptCounter: 0,
   };
 }
@@ -161,6 +187,7 @@ function serializeState(state: KassStoreState): SerializedKassStoreState {
     events: state.events,
     stockReceipts: state.stockReceipts,
     financeSettlements: state.financeSettlements,
+    stocktakes: state.stocktakes,
     receiptCounter: state.receiptCounter,
   };
 }
@@ -171,6 +198,7 @@ function deserializeState(parsed: Partial<SerializedKassStoreState>): KassStoreS
   const events = Array.isArray(parsed.events) ? parsed.events : [];
   const stockReceipts = Array.isArray(parsed.stockReceipts) ? parsed.stockReceipts : [];
   const financeSettlements = Array.isArray(parsed.financeSettlements) ? parsed.financeSettlements : [];
+  const stocktakes = Array.isArray(parsed.stocktakes) ? parsed.stocktakes : [];
 
   return {
     sessions: new Map(sessions.map((session) => [session.session_id, session])),
@@ -178,6 +206,7 @@ function deserializeState(parsed: Partial<SerializedKassStoreState>): KassStoreS
     events,
     stockReceipts,
     financeSettlements,
+    stocktakes,
     receiptCounter: Number.isInteger(parsed.receiptCounter) ? Number(parsed.receiptCounter) : 0,
   };
 }
@@ -526,6 +555,16 @@ export function returnOrder(reference: string) {
   });
 }
 
+function findStocktake(state: KassStoreState, stocktakeId: string) {
+  const stocktake = state.stocktakes.find((item) => item.stocktake_id === stocktakeId);
+
+  if (!stocktake) {
+    throw new KassServerError("stocktake_not_found", "Тооллогын бүртгэл олдсонгүй.", 404);
+  }
+
+  return stocktake;
+}
+
 export function updateOrderPayment(reference: string, paymentMethod: OrderPaymentMethod, paymentParts: PaymentPart[]) {
   return withLockedState((state) => {
     const needle = String(reference).trim();
@@ -735,5 +774,108 @@ export function returnStockReceipt(receiptId: string) {
     receipt.returned_at = new Date().toISOString();
     receipt.updated_at = receipt.returned_at;
     return receipt;
+  });
+}
+
+export function getStocktakes() {
+  return readState()
+    .stocktakes.slice()
+    .sort((a, b) => new Date(b.started_at).getTime() - new Date(a.started_at).getTime());
+}
+
+export function getStocktake(stocktakeId: string) {
+  return findStocktake(readState(), stocktakeId);
+}
+
+export function createStocktake(
+  input: Pick<KassStocktakeRecord, "created_by" | "note" | "lines">,
+) {
+  return withLockedState((state) => {
+    const existing = state.stocktakes.find((stocktake) => stocktake.status !== "completed");
+    if (existing) return existing;
+
+    const now = new Date().toISOString();
+    const stocktake: KassStocktakeRecord = {
+      stocktake_id: nextId("st"),
+      status: "draft",
+      created_by: input.created_by ?? null,
+      note: input.note ?? null,
+      started_at: now,
+      updated_at: now,
+      lines: input.lines.map((line) => ({ ...line, counted_quantity: null })),
+    };
+
+    state.stocktakes.push(stocktake);
+    return stocktake;
+  });
+}
+
+export function updateStocktakeDraft(
+  stocktakeId: string,
+  input: { note?: string | null; counts: Array<{ product_id: number; counted_quantity: number | null }> },
+) {
+  return withLockedState((state) => {
+    const stocktake = findStocktake(state, stocktakeId);
+    if (stocktake.status !== "draft") {
+      throw new KassServerError("stocktake_locked", "Баталгаажуулж эхэлсэн тооллогыг засах боломжгүй.", 409);
+    }
+
+    const countMap = new Map(input.counts.map((line) => [line.product_id, line.counted_quantity]));
+    stocktake.lines.forEach((line) => {
+      if (countMap.has(line.product_id)) line.counted_quantity = countMap.get(line.product_id) ?? null;
+    });
+    if (input.note !== undefined) stocktake.note = input.note;
+    stocktake.updated_at = new Date().toISOString();
+    return stocktake;
+  });
+}
+
+export function beginStocktakeCompletion(stocktakeId: string) {
+  return withLockedState((state) => {
+    const stocktake = findStocktake(state, stocktakeId);
+    if (stocktake.status === "completed") return stocktake;
+
+    if (stocktake.lines.some((line) => line.counted_quantity === null)) {
+      throw new KassServerError("validation_error", "Бүх барааг тоолж дууссаны дараа баталгаажуулна уу.", 400);
+    }
+
+    stocktake.status = "applying";
+    stocktake.updated_at = new Date().toISOString();
+    return stocktake;
+  });
+}
+
+export function markStocktakeLineApplied(
+  stocktakeId: string,
+  productId: number,
+  input: { previous_quantity: number; quantity_delta: number },
+) {
+  return withLockedState((state) => {
+    const stocktake = findStocktake(state, stocktakeId);
+    const line = stocktake.lines.find((item) => item.product_id === productId);
+    if (!line) {
+      throw new KassServerError("validation_error", "Тооллогод хамаарах бараа олдсонгүй.", 404);
+    }
+
+    line.applied_at = new Date().toISOString();
+    line.applied_previous_quantity = input.previous_quantity;
+    line.applied_delta = input.quantity_delta;
+    stocktake.updated_at = line.applied_at;
+    return stocktake;
+  });
+}
+
+export function completeStocktake(stocktakeId: string) {
+  return withLockedState((state) => {
+    const stocktake = findStocktake(state, stocktakeId);
+    if (stocktake.lines.some((line) => !line.applied_at)) {
+      throw new KassServerError("validation_error", "Тооллогын бүх үлдэгдэл шинэчлэгдээгүй байна.", 409);
+    }
+
+    const now = new Date().toISOString();
+    stocktake.status = "completed";
+    stocktake.completed_at = now;
+    stocktake.updated_at = now;
+    return stocktake;
   });
 }

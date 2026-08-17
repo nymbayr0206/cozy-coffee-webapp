@@ -16,6 +16,8 @@ export type KassErrorCode =
   | "stock_receive_failed"
   | "stock_receipt_not_found"
   | "stock_receipt_returned"
+  | "stocktake_not_found"
+  | "stocktake_locked"
   | "qpay_invoice_failed"
   | "qpay_check_failed"
   | "session_already_open"

@@ -1,6 +1,6 @@
 "use client";
 
-import { Package, Plus } from "lucide-react";
+import { Package } from "lucide-react";
 import { formatMoney } from "@/lib/kass/client-api";
 import type { KassProduct } from "@/lib/kass/client-types";
 
@@ -42,10 +42,6 @@ export function ProductCard({ product, onAdd }: ProductCardProps) {
           <p>{product.category || "Ангилалгүй"}</p>
         </div>
         <strong>{formatMoney(product.sale_price)}</strong>
-        <div className="product-meta">
-          <span>{product.barcode || "Баркод байхгүй"}</span>
-          <Plus size={17} aria-hidden="true" />
-        </div>
       </div>
     </button>
   );
